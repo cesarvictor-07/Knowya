@@ -8,10 +8,8 @@ import People from './pages/People';
 import Profile from './pages/Profile';
 import Chats from './pages/Chats';
 import Chat from './pages/Chat';
-
 import ProtectedRoute from './components/ProtectedRoute';
-import MatchManager from './components/matchManager';
-
+import MatchManager from './components/MatchManager';
 
 function App() {
   return (
