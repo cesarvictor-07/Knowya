@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
+import { Camera, Trash2, UserRound } from "lucide-react";
 import FeedbackModal from "../components/FeedbackModal";
 import Header from "../components/Header";
 import {
@@ -7,6 +8,9 @@ import {
     cerrarSesion,
     actualizarUsuario,
     eliminarUsuario,
+    subirAvatar,
+    eliminarAvatar,
+    obtenerUrlAvatar,
 } from "../services/authService";
 import {
     obtenerInteraccionesEnviadas,
@@ -15,8 +19,81 @@ import {
 import "../styles/profile.css";
 import ThemeSwitch from "../components/ThemeSwitch";
 
+const MAX_AVATAR_BYTES = 25 * 1024 * 1024; // 25 MB
+const TIPOS_IMAGEN_PERMITIDOS = [
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+];
+
+async function optimizarImagen(archivo) {
+    if (archivo.type === "image/gif" || archivo.size <= 1024 * 1024) {
+        return archivo;
+    }
+
+    return new Promise((resolve) => {
+        const img = new Image();
+        const urlTemporal = URL.createObjectURL(archivo);
+
+        img.onload = () => {
+            URL.revokeObjectURL(urlTemporal);
+
+            const maxDimension = 800;
+            let { width, height } = img;
+
+            if (width > maxDimension || height > maxDimension) {
+                if (width > height) {
+                    height = Math.round((height * maxDimension) / width);
+                    width = maxDimension;
+                } else {
+                    width = Math.round((width * maxDimension) / height);
+                    height = maxDimension;
+                }
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+                resolve(archivo);
+                return;
+            }
+
+            ctx.drawImage(img, 0, 0, width, height);
+
+            canvas.toBlob(
+                (blob) => {
+                    if (!blob) {
+                        resolve(archivo);
+                        return;
+                    }
+                    const nombreBase = archivo.name.replace(/\.[^/.]+$/, "");
+                    resolve(
+                        new File([blob], `${nombreBase}.webp`, {
+                            type: "image/webp",
+                        })
+                    );
+                },
+                "image/webp",
+                0.85
+            );
+        };
+
+        img.onerror = () => {
+            URL.revokeObjectURL(urlTemporal);
+            resolve(archivo);
+        };
+
+        img.src = urlTemporal;
+    });
+}
+
 function Profile() {
     const navigate = useNavigate();
+    const fileInputRef = useRef(null);
 
     const [usuario, setUsuario] = useState(() => obtenerUsuario());
 
@@ -28,8 +105,12 @@ function Profile() {
 
     const [editando, setEditando] = useState(false);
     const [guardando, setGuardando] = useState(false);
+    const [subiendoAvatar, setSubiendoAvatar] = useState(false);
     const [eliminando, setEliminando] = useState(false);
     const [retirandoId, setRetirandoId] = useState(null);
+
+    const [previewAvatar, setPreviewAvatar] = useState(null);
+    const [errorImagen, setErrorImagen] = useState(false);
 
     const [interacciones, setInteracciones] = useState([]);
     const [cargandoInteracciones, setCargandoInteracciones] = useState(true);
@@ -56,6 +137,10 @@ function Profile() {
         cargarInteracciones();
     }, [cargarInteracciones]);
 
+    useEffect(() => {
+        setErrorImagen(false);
+    }, [usuario?.avatar, previewAvatar]);
+
     const handleChange = (e) => {
         const { name, value } = e.target;
 
@@ -73,6 +158,66 @@ function Profile() {
         const accion = modal?.onClose;
         setModal(null);
         accion?.();
+    };
+
+    const handleSeleccionarAvatar = () => {
+        if (subiendoAvatar || guardando || eliminando) return;
+        fileInputRef.current?.click();
+    };
+
+    const handleAvatarChange = async (e) => {
+        const archivo = e.target.files?.[0];
+        e.target.value = "";
+
+        if (!archivo) return;
+
+        if (!TIPOS_IMAGEN_PERMITIDOS.includes(archivo.type)) {
+            mostrarModal(
+                "error",
+                "Formato no válido",
+                "Selecciona una imagen en formato JPG, PNG, WEBP o GIF."
+            );
+            return;
+        }
+
+        if (archivo.size > MAX_AVATAR_BYTES) {
+            mostrarModal(
+                "error",
+                "Archivo demasiado grande",
+                "La imagen seleccionada supera el tamaño máximo permitido de 25 MB."
+            );
+            return;
+        }
+
+        const urlPreview = URL.createObjectURL(archivo);
+        setPreviewAvatar(urlPreview);
+        setSubiendoAvatar(true);
+
+        try {
+            const archivoOptimizado = await optimizarImagen(archivo);
+            const usuarioActualizado = await subirAvatar(archivoOptimizado);
+
+            setUsuario(usuarioActualizado);
+            mostrarModal(
+                "success",
+                "Avatar actualizado",
+                "Tu foto de perfil se ha guardado correctamente."
+            );
+        } catch (error) {
+            mostrarModal(
+                "error",
+                "No se pudo subir el avatar",
+                error.message
+            );
+        } finally {
+            URL.revokeObjectURL(urlPreview);
+            setPreviewAvatar(null);
+            setSubiendoAvatar(false);
+        }
+    };
+
+    const solicitarEliminarAvatar = () => {
+        setConfirmacion({ tipo: "eliminarAvatar" });
     };
 
     const handleUpdate = async (e) => {
@@ -136,6 +281,31 @@ function Profile() {
 
     const confirmarAccion = async () => {
         if (!confirmacion) return;
+
+        if (confirmacion.tipo === "eliminarAvatar") {
+            setConfirmacion(null);
+            setSubiendoAvatar(true);
+
+            try {
+                const usuarioActualizado = await eliminarAvatar();
+                setUsuario(usuarioActualizado);
+                mostrarModal(
+                    "success",
+                    "Avatar eliminado",
+                    "Se ha restablecido tu avatar por defecto."
+                );
+            } catch (error) {
+                mostrarModal(
+                    "error",
+                    "No se pudo eliminar el avatar",
+                    error.message
+                );
+            } finally {
+                setSubiendoAvatar(false);
+            }
+
+            return;
+        }
 
         if (confirmacion.tipo === "eliminar" && confirmacion.paso === 1) {
             setConfirmacion({ tipo: "eliminar", paso: 2 });
@@ -218,6 +388,15 @@ function Profile() {
     };
 
     const obtenerContenidoConfirmacion = () => {
+        if (confirmacion?.tipo === "eliminarAvatar") {
+            return {
+                titulo: "¿Eliminar foto de perfil?",
+                mensaje:
+                    "Se eliminará tu imagen actual y volverás a mostrar el avatar por defecto.",
+                boton: "Sí, eliminar avatar",
+            };
+        }
+
         if (confirmacion?.tipo === "eliminar" && confirmacion.paso === 1) {
             return {
                 titulo: "¿Eliminar tu cuenta?",
@@ -249,6 +428,8 @@ function Profile() {
     };
 
     const contenidoConfirmacion = obtenerContenidoConfirmacion();
+    const avatarActualUrl = previewAvatar || obtenerUrlAvatar(usuario?.avatar);
+    const accionEnCurso = guardando || eliminando || subiendoAvatar || retirandoId !== null;
 
     return (
         <main className="profile-page">
@@ -259,6 +440,64 @@ function Profile() {
 
                 <section className="profile-content">
                     <h2>Perfil</h2>
+
+                    <div className="profile-avatar-section">
+                        <div className="profile-avatar-wrapper">
+                            {avatarActualUrl && !errorImagen ? (
+                                <img
+                                    src={avatarActualUrl}
+                                    alt={`Avatar de ${usuario?.userName || "usuario"}`}
+                                    className="profile-avatar-img"
+                                    onError={() => setErrorImagen(true)}
+                                />
+                            ) : (
+                                <div className="profile-avatar-placeholder">
+                                    <UserRound aria-hidden="true" />
+                                </div>
+                            )}
+                        </div>
+
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            className="profile-avatar-input"
+                            onChange={handleAvatarChange}
+                            aria-label="Seleccionar imagen de perfil"
+                        />
+
+                        <div className="profile-avatar-actions">
+                            <button
+                                type="button"
+                                className="profile-button profile-button--inline"
+                                onClick={handleSeleccionarAvatar}
+                                disabled={accionEnCurso}
+                            >
+                                <Camera size={16} aria-hidden="true" />
+                                {subiendoAvatar
+                                    ? "Subiendo avatar..."
+                                    : usuario?.avatar
+                                        ? "Cambiar avatar"
+                                        : "Subir avatar"}
+                            </button>
+
+                            {usuario?.avatar && (
+                                <button
+                                    type="button"
+                                    className="profile-button profile-button--danger profile-button--inline"
+                                    onClick={solicitarEliminarAvatar}
+                                    disabled={accionEnCurso}
+                                >
+                                    <Trash2 size={16} aria-hidden="true" />
+                                    Quitar
+                                </button>
+                            )}
+                        </div>
+
+                        <small className="profile-avatar-hint">
+                            JPG, PNG, WEBP o GIF (máx. 25 MB)
+                        </small>
+                    </div>
 
                     {editando ? (
                         <form className="profile-form" onSubmit={handleUpdate}>
@@ -306,7 +545,7 @@ function Profile() {
                             <button
                                 type="submit"
                                 className="profile-button"
-                                disabled={guardando}
+                                disabled={accionEnCurso}
                             >
                                 {guardando ? "Guardando..." : "Guardar cambios"}
                             </button>
@@ -322,7 +561,7 @@ function Profile() {
                                     });
                                     setEditando(false);
                                 }}
-                                disabled={guardando}
+                                disabled={accionEnCurso}
                             >
                                 Cancelar
                             </button>
@@ -350,6 +589,7 @@ function Profile() {
                                 type="button"
                                 className="profile-button"
                                 onClick={() => setEditando(true)}
+                                disabled={accionEnCurso}
                             >
                                 Editar perfil
                             </button>
@@ -400,10 +640,7 @@ function Profile() {
                                                 type="button"
                                                 className="profile-button profile-button--danger"
                                                 onClick={() => solicitarRetirarInteres(interaccion)}
-                                                disabled={
-                                                    retirandoId !== null ||
-                                                    eliminando
-                                                }
+                                                disabled={accionEnCurso}
                                             >
                                                 {retirandoId === interaccion.idUsuario
                                                     ? "Retirando..."
@@ -444,12 +681,13 @@ function Profile() {
                                 <button
                                     type="button"
                                     className={`profile-button ${confirmacion.tipo === "eliminar" ||
-                                        confirmacion.tipo === "retirar"
-                                        ? "profile-button--danger"
-                                        : ""
+                                            confirmacion.tipo === "retirar" ||
+                                            confirmacion.tipo === "eliminarAvatar"
+                                            ? "profile-button--danger"
+                                            : ""
                                         }`}
                                     onClick={confirmarAccion}
-                                    disabled={eliminando || retirandoId !== null}
+                                    disabled={accionEnCurso}
                                 >
                                     {contenidoConfirmacion.boton}
                                 </button>
@@ -462,7 +700,7 @@ function Profile() {
                             type="button"
                             className="profile-button"
                             onClick={handleLogout}
-                            disabled={guardando || eliminando || retirandoId !== null}
+                            disabled={accionEnCurso}
                         >
                             Cerrar sesión
                         </button>
@@ -471,7 +709,7 @@ function Profile() {
                             type="button"
                             className="profile-button profile-button--danger"
                             onClick={solicitarEliminarCuenta}
-                            disabled={guardando || eliminando || retirandoId !== null}
+                            disabled={accionEnCurso}
                         >
                             {eliminando ? "Eliminando cuenta..." : "Eliminar cuenta"}
                         </button>

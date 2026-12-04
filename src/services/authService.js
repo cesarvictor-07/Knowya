@@ -1,15 +1,35 @@
 const API_URL = import.meta.env.VITE_API_URL;
+const SERVER_URL = API_URL.replace(/\/api\/?$/, "");
+
+export function obtenerUrlAvatar(avatar) {
+  if (!avatar) return null;
+
+  if (
+    avatar.startsWith("http://") ||
+    avatar.startsWith("https://") ||
+    avatar.startsWith("blob:")
+  ) {
+    return avatar;
+  }
+
+  return `${SERVER_URL}${avatar.startsWith("/") ? "" : "/"}${avatar}`;
+}
 
 async function realizarPeticion(endpoint, opciones = {}) {
   let respuesta;
+  const esFormData = opciones.body instanceof FormData;
+
+  const headers = esFormData
+    ? { ...opciones.headers }
+    : {
+      "Content-Type": "application/json",
+      ...opciones.headers,
+    };
 
   try {
     respuesta = await fetch(`${API_URL}${endpoint}`, {
       ...opciones,
-      headers: {
-        "Content-Type": "application/json",
-        ...opciones.headers,
-      },
+      headers,
     });
   } catch {
     throw new Error(
@@ -53,10 +73,7 @@ export async function iniciarSesion(datosLogin) {
   });
 
   localStorage.setItem("token", respuesta.token);
-  localStorage.setItem(
-    "usuario",
-    JSON.stringify(respuesta.usuario)
-  );
+  localStorage.setItem("usuario", JSON.stringify(respuesta.usuario));
 
   return respuesta;
 }
@@ -76,7 +93,6 @@ export function obtenerUsuario() {
   return usuario ? JSON.parse(usuario) : null;
 }
 
-
 export async function actualizarUsuario(datosUsuario) {
   const token = obtenerToken();
 
@@ -92,10 +108,40 @@ export async function actualizarUsuario(datosUsuario) {
     }),
   });
 
-  localStorage.setItem(
-    "usuario",
-    JSON.stringify(usuarioActualizado)
-  );
+  localStorage.setItem("usuario", JSON.stringify(usuarioActualizado));
+
+  return usuarioActualizado;
+}
+
+export async function subirAvatar(archivo) {
+  const token = obtenerToken();
+  const formData = new FormData();
+  formData.append("imagen", archivo);
+
+  const usuarioActualizado = await realizarPeticion("/usuarios/actual/avatar", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  localStorage.setItem("usuario", JSON.stringify(usuarioActualizado));
+
+  return usuarioActualizado;
+}
+
+export async function eliminarAvatar() {
+  const token = obtenerToken();
+
+  const usuarioActualizado = await realizarPeticion("/usuarios/actual/avatar", {
+    method: "DELETE",
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  localStorage.setItem("usuario", JSON.stringify(usuarioActualizado));
 
   return usuarioActualizado;
 }
