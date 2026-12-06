@@ -45,6 +45,13 @@ function Home() {
         <p className="home-footer">
           Tu próxima conexión empieza aquí.
         </p>
+        <a
+          href="/help/IntroduccionaKnowya.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="home-footer"
+          aria-label="Abrir manual de ayuda interactivo de Knowya"
+        >Si necesitas ayuda para empezar con Knowya, este texto abre el manual de ayuda</a>
       </section>
     </main>
   )

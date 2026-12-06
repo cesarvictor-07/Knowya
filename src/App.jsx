@@ -10,6 +10,7 @@ import Chats from './pages/Chats';
 import Chat from './pages/Chat';
 import ProtectedRoute from './components/ProtectedRoute';
 import MatchManager from './components/MatchManager';
+import Config from './pages/Config';
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
           <Route path='/profile' element={<ProtectedRoute><Profile /></ProtectedRoute>}></Route>
           <Route path='/chats' element={<ProtectedRoute><Chats /></ProtectedRoute>}></Route>
           <Route path='/chats/:idChat' element={<ProtectedRoute><Chat /></ProtectedRoute>}></Route>
+          <Route path='/config' element={<ProtectedRoute><Config /></ProtectedRoute>}></Route>
           <Route path='*' element={<NotFound />}></Route>
         </Routes>
       </main>
