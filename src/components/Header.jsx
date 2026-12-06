@@ -46,13 +46,14 @@ function Header() {
 
 
 
-        <span
+        <Link
+          to="/config"
           className="header-icon"
           aria-label="Configuración"
           title="Configuración"
         >
           <Settings aria-hidden="true" />
-        </span>
+        </Link>
       </nav>
     </header>
   );
