@@ -6,6 +6,7 @@ function SearchBar({
     onChange,
     placeholder = "Buscar...",
     ariaLabel = "Buscar",
+    maxLength = 60,
 }) {
     return (
         <div className="search-bar">
@@ -17,6 +18,7 @@ function SearchBar({
                 onChange={(e) => onChange(e.target.value)}
                 placeholder={placeholder}
                 aria-label={ariaLabel}
+                maxLength={maxLength}
             />
 
             {value && (
