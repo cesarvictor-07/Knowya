@@ -4,6 +4,7 @@ import { MessageCircle, User, Users, RefreshCw } from "lucide-react";
 import Header from "../components/Header";
 import SearchBar from "../components/SearchBar";
 import { obtenerChats } from "../services/chatService";
+import { obtenerUrlAvatar } from "../services/authService";
 import "../styles/chats.css";
 
 function Chats() {
@@ -11,6 +12,7 @@ function Chats() {
   const [busqueda, setBusqueda] = useState("");
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const [erroresAvatar, setErroresAvatar] = useState({});
 
   async function cargarChats() {
     setCargando(true);
@@ -19,6 +21,7 @@ function Chats() {
     try {
       const datos = await obtenerChats();
       setChats(datos);
+      setErroresAvatar({});
     } catch (err) {
       setError(err.message || "No se han podido cargar las conversaciones.");
     } finally {
@@ -118,28 +121,48 @@ function Chats() {
             </div>
           ) : (
             <div className="chats-list">
-              {chatsFiltrados.map((chat) => (
-                <Link
-                  to={`/chats/${chat.idChat}`}
-                  className="chat-card"
-                  key={chat.idChat}
-                  aria-label={`Abrir conversación con ${chat.userName}`}
-                >
-                  <div className="chat-avatar" aria-hidden="true">
-                    <User size={25} />
-                  </div>
+              {chatsFiltrados.map((chat) => {
+                const avatarUrl = obtenerUrlAvatar(chat.avatar);
+                const mostrarImagen = avatarUrl && !erroresAvatar[chat.idChat];
 
-                  <div className="chat-info">
-                    <h2 className="chat-name">{chat.userName}</h2>
+                return (
+                  <Link
+                    to={`/chats/${chat.idChat}`}
+                    className="chat-card"
+                    key={chat.idChat}
+                    aria-label={`Abrir conversación con ${chat.userName}`}
+                  >
+                    <div className="chat-avatar" aria-hidden="true">
+                      {mostrarImagen ? (
+                        <img
+                          src={avatarUrl}
+                          alt=""
+                          className="chat-avatar-img"
+                          loading="lazy"
+                          onError={() =>
+                            setErroresAvatar((prev) => ({
+                              ...prev,
+                              [chat.idChat]: true,
+                            }))
+                          }
+                        />
+                      ) : (
+                        <User size={25} />
+                      )}
+                    </div>
 
-                    <p className={`chat-status ${chat.activo ? "chat-status--active" : "chat-status--inactive"}`}>
-                      {chat.activo ? "Conversación activa" : "Conversación inactiva"}
-                    </p>
-                  </div>
+                    <div className="chat-info">
+                      <h2 className="chat-name">{chat.userName}</h2>
 
-                  <MessageCircle size={20} aria-hidden="true" />
-                </Link>
-              ))}
+                      <p className={`chat-status ${chat.activo ? "chat-status--active" : "chat-status--inactive"}`}>
+                        {chat.activo ? "Conversación activa" : "Conversación inactiva"}
+                      </p>
+                    </div>
+
+                    <MessageCircle size={20} aria-hidden="true" />
+                  </Link>
+                );
+              })}
             </div>
           )}
         </section>

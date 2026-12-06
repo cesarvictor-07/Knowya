@@ -7,7 +7,7 @@ import {
   obtenerMensajes,
   enviarMensaje,
 } from "../services/messageService";
-import { obtenerUsuario } from "../services/authService";
+import { obtenerUsuario, obtenerUrlAvatar } from "../services/authService";
 import "../styles/chat.css";
 
 function Chat() {
@@ -17,6 +17,7 @@ function Chat() {
   const [chat, setChat] = useState(null);
   const [mensajes, setMensajes] = useState([]);
   const [contenido, setContenido] = useState("");
+  const [errorAvatar, setErrorAvatar] = useState(false);
 
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
@@ -92,6 +93,10 @@ function Chat() {
 
     return () => clearInterval(intervalo);
   }, [cargarConversacion]);
+
+  useEffect(() => {
+    setErrorAvatar(false);
+  }, [chat?.avatar]);
 
   useEffect(() => {
     if (shouldScrollRef.current) {
@@ -188,6 +193,8 @@ function Chat() {
     );
   }
 
+  const avatarUrl = obtenerUrlAvatar(chat.avatar);
+
   return (
     <main className="individual-chat-page">
       <div className="individual-chat-container">
@@ -202,7 +209,16 @@ function Chat() {
           </Link>
 
           <div className="individual-chat-avatar">
-            <User size={25} />
+            {avatarUrl && !errorAvatar ? (
+              <img
+                src={avatarUrl}
+                alt={`Avatar de ${chat.userName}`}
+                className="individual-chat-avatar-img"
+                onError={() => setErrorAvatar(true)}
+              />
+            ) : (
+              <User size={25} aria-hidden="true" />
+            )}
           </div>
 
           <div className="individual-chat-user-info">
