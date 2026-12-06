@@ -23,7 +23,7 @@ function Config() {
 
           <div className="config-list">
             <a
-              href="/help/Ayuda_Knowya.html"
+              href="/help/IntroduccionaKnowya.html"
               target="_blank"
               rel="noopener noreferrer"
               className="config-item"
@@ -77,7 +77,6 @@ function Config() {
 
         <footer className="config-footer">
           <p className="config-brand">Knowya</p>
-          <span>Versión 1.0 · Aplicación Web Progresiva</span>
         </footer>
 
         <FeedbackModal

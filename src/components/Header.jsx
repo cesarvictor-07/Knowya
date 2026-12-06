@@ -10,6 +10,8 @@ function Header() {
 
   const estaEnProfile = location.pathname === "/profile";
 
+  const estaEnConfig = location.pathname === "/config";
+
   return (
     <header className="app-header">
       <nav className="header-navigation" aria-label="Navegación principal">
@@ -45,15 +47,21 @@ function Header() {
         </Link>)}
 
 
-
-        <Link
+        {estaEnConfig ? (<Link
+          to="/people"
+          className="header-icon"
+          aria-label="Conocer personas"
+          title="Conocer personas"
+        >
+          <UsersRound aria-hidden="true" />
+        </Link>) : (<Link
           to="/config"
           className="header-icon"
           aria-label="Configuración"
           title="Configuración"
         >
           <Settings aria-hidden="true" />
-        </Link>
+        </Link>)}
       </nav>
     </header>
   );
