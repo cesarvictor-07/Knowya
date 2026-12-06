@@ -1,5 +1,4 @@
-
-const CACHE_VERSION = 'knowya-v1';
+const CACHE_VERSION = 'knowya-v2';
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const PAGE_CACHE = `${CACHE_VERSION}-pages`;
 
@@ -12,7 +11,7 @@ self.addEventListener('install', (event) => {
         '/',
         '/index.html',
         '/offline.html',
-        '/manifest.webmanifest',
+        '/manifest.json',
         '/icons/icon-192.png',
         '/icons/icon-512.png',
         '/icons/icon-512-maskable.png'
@@ -85,7 +84,7 @@ self.addEventListener('fetch', (event) => {
           }
 
           return response;
-        } catch (error) {
+        } catch {
           const pageCache = await caches.open(PAGE_CACHE);
           const cachedPage = await pageCache.match('/');
 
@@ -111,7 +110,7 @@ self.addEventListener('fetch', (event) => {
   const isStaticResource =
     url.pathname.startsWith('/assets/') ||
     url.pathname.startsWith('/icons/') ||
-    url.pathname === '/manifest.webmanifest' ||
+    url.pathname === '/manifest.json' ||
     url.pathname === '/favicon.svg' ||
     url.pathname === '/icons.svg';
 
@@ -125,13 +124,20 @@ self.addEventListener('fetch', (event) => {
           return cachedResponse;
         }
 
-        const response = await fetch(request);
+        try {
+          const response = await fetch(request);
 
-        if (response.ok && response.status === 200) {
-          await cache.put(request, response.clone());
+          if (response.ok && response.status === 200) {
+            await cache.put(request, response.clone());
+          }
+
+          return response;
+        } catch {
+          return new Response('', {
+            status: 503,
+            statusText: 'Offline',
+          });
         }
-
-        return response;
       })()
     );
   }
