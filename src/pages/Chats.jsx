@@ -40,11 +40,30 @@ function Chats() {
       .replace(/[\u0300-\u036f]/g, "");
   }
 
+  const busquedaLimpia = busqueda.trim();
+  const soloEspacios = busqueda.length > 0 && busquedaLimpia.length === 0;
+
   const chatsFiltrados = chats.filter((chat) =>
     normalizarTexto(chat.userName || "").includes(
-      normalizarTexto(busqueda.trim())
+      normalizarTexto(busquedaLimpia)
     )
   );
+
+  function obtenerMensajeResultados() {
+    if (soloEspacios) {
+      return "Introduce al menos un carácter válido para filtrar las conversaciones.";
+    }
+
+    if (busquedaLimpia) {
+      const totalCoincidencias = chatsFiltrados.length;
+      if (totalCoincidencias === 0) {
+        return '0 coincidencias';
+      }
+      return `${totalCoincidencias} ${totalCoincidencias === 1 ? "coincidencia encontrada" : "coincidencias encontradas"}`;
+    }
+
+    return `Tienes ${chats.length} ${chats.length === 1 ? "conversación" : "conversaciones"}.`;
+  }
 
   return (
     <main className="chats-page">
@@ -63,6 +82,16 @@ function Chats() {
           placeholder="Buscar conversación..."
           ariaLabel="Buscar conversaciones por nombre"
         />
+
+        {!cargando && !error && chats.length > 0 && (
+          <p
+            className={`chats-results-info ${soloEspacios ? "chats-results-info-warning" : ""}`}
+            role="status"
+            aria-live="polite"
+          >
+            {obtenerMensajeResultados()}
+          </p>
+        )}
 
         <section className="chats-list-section" aria-label="Lista de conversaciones">
           {cargando ? (
@@ -108,7 +137,7 @@ function Chats() {
               <h2>No se han encontrado conversaciones</h2>
 
               <p>
-                No hay ningún chat que coincida con "{busqueda}".
+                No hay ningún chat que coincida con "{busquedaLimpia}".
               </p>
 
               <button

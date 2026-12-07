@@ -280,3 +280,16 @@
 .chat-status--inactive {
     opacity: 0.6;
 }
+
+.chats-results-info {
+    margin: -4px 0 0;
+    padding: 0 4px;
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-secondary);
+}
+
+.chats-results-info-warning {
+    color: var(--color-error);
+}

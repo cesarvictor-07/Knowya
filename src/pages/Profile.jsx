@@ -436,10 +436,9 @@ function Profile() {
             <div className="profile-container">
                 <Header />
 
-                <h1 className="profile-logo">Knowya</h1>
+                <h1 className="profile-title">Perfil</h1>
 
                 <section className="profile-content">
-                    <h2>Perfil</h2>
 
                     <div className="profile-avatar-section">
                         <div className="profile-avatar-wrapper">
@@ -681,10 +680,10 @@ function Profile() {
                                 <button
                                     type="button"
                                     className={`profile-button ${confirmacion.tipo === "eliminar" ||
-                                            confirmacion.tipo === "retirar" ||
-                                            confirmacion.tipo === "eliminarAvatar"
-                                            ? "profile-button--danger"
-                                            : ""
+                                        confirmacion.tipo === "retirar" ||
+                                        confirmacion.tipo === "eliminarAvatar"
+                                        ? "profile-button--danger"
+                                        : ""
                                         }`}
                                     onClick={confirmarAccion}
                                     disabled={accionEnCurso}
@@ -719,6 +718,10 @@ function Profile() {
                         <ThemeSwitch />
                     </div>
                 </section>
+
+                <footer className="profile-footer">
+                    <p className="profile-brand">Knowya</p>
+                </footer>
 
                 <FeedbackModal
                     isOpen={Boolean(modal)}
